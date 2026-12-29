@@ -290,7 +290,7 @@ try
     // Este registro es el que crea los documentos por grupo (v1, v2, ...).
     .AddOpenApi(options =>
     {
-        options.AddDocumentTransformer((document, context, ct) =>
+        options.Document.AddDocumentTransformer((document, context, ct) =>
         {
             document.Info.Version = "1.0.0";
             return Task.CompletedTask;
