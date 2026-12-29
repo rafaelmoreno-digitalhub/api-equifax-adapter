@@ -286,7 +286,16 @@ try
         options.GroupNameFormat           = "'v'VVV";
         options.SubstituteApiVersionInUrl = true;
     })
-    .AddOpenApi();
+    // Aplicar la versión semántica al documento generado por Asp.Versioning.
+    // Este registro es el que crea los documentos por grupo (v1, v2, ...).
+    .AddOpenApi(options =>
+    {
+        options.AddDocumentTransformer((document, context, ct) =>
+        {
+            document.Info.Version = "1.0.0";
+            return Task.CompletedTask;
+        });
+    });
 
     // ── Auth JWT (OPCIONAL) ──────────────────────────────────────────────────
     // Si "JwtSettings:Secret" está vacío, la app arranca igual: /health y endpoints
