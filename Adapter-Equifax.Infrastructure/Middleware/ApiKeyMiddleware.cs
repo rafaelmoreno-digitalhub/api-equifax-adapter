@@ -50,6 +50,8 @@ public sealed class ApiKeyMiddleware
 
             if (EsEndpointConsultaEquifax(context))
             {
+                context.Response.ContentType = "application/problem+json";
+
                 await context.Response.WriteAsJsonAsync(
                     new
                     {
@@ -57,8 +59,7 @@ public sealed class ApiKeyMiddleware
                         status = StatusCodes.Status401Unauthorized,
                         detail = "La solicitud no cuenta con una X-Api-Key válida."
                     },
-                    contentType: "application/problem+json",
-                    cancellationToken: context.RequestAborted);
+                    context.RequestAborted);
             }
             else
             {
