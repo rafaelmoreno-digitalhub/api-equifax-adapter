@@ -25,7 +25,8 @@ public sealed class EquifaxService : IEquifaxService
 
     public async Task<EquifaxApiResponse?> ConsultarAsync(ConsultaEquifaxRequest request, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Iniciando consulta Equifax para documento {Documento}", request.documento);
+        // No registrar el número de documento: el endpoint recibe PII en la query string.
+        _logger.LogInformation("Iniciando consulta de información crediticia en Equifax.");
 
         var equifaxRequest = new EquifaxApiRequest(
             Applicants: new Applicants(
@@ -49,11 +50,14 @@ public sealed class EquifaxService : IEquifaxService
 
         if (response is null)
         {
-            _logger.LogError("Error al consultar Equifax: respuesta nula para documento {Documento}", request.documento);
+            _logger.LogError("Equifax devolvió una respuesta nula durante la consulta crediticia.");
             return null;
         }
 
-        _logger.LogInformation("Consulta Equifax completada para {Documento}, TransactionId: {TransactionId}, Status: {Status}", request.documento, response.TransactionId, response.Status);
+        _logger.LogInformation(
+            "Consulta Equifax completada. TransactionId: {TransactionId}, Status: {Status}",
+            response.TransactionId,
+            response.Status);
 
         return response;
     }
