@@ -1,0 +1,413 @@
+openapi: 3.1.1
+info:
+  title: Adapter-Equifax.Api | v1
+  description: ""
+  version: "1.0"
+servers:
+  - url: http://localhost:5000/
+paths:
+  /api-adapter-equifax/api/v1/verificar-informacion-crediticia:
+    get:
+      tags:
+        - AdapterEquifax
+      summary: Consulta información crediticia en Equifax.
+      parameters:
+        - name: documento
+          in: query
+          description: Número de documento del titular.
+          schema:
+            type: string
+        - name: tipodocumento
+          in: query
+          description: Código del tipo de documento.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Consulta procesada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquifaxApiResponse"
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/EquifaxApiResponse"
+        "400":
+          description: Parámetros de consulta inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "401":
+          description: API Key ausente o inválida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Error interno al procesar la consulta.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Obtiene un token JWT a partir de credenciales.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+          text/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+          application/*+json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+components:
+  schemas:
+    AtributosDto:
+      required:
+        - score_telco
+        - score_final
+        - ratio_ddtc_con_dtot_rcc_avg12
+        - dtot_neg_max12
+        - gasedu
+        - gasbeb
+        - hog
+        - pred
+        - dtot_neg_max03
+        - qent_sfnr_sum12
+        - n_edad
+        - qent_sfnr_max12
+        - meses_min_fec_sis
+        - deuda_atraso_sfnr_max12
+        - d07qdoc_sum12
+        - grupos_robustos_pobreza
+        - sis_des
+        - ip3
+        - ddtot_con_max12
+        - x_gradoinstruccion
+        - asd_cnt_grdt_years
+        - d12iniact_meses
+        - segmento_riqueza
+        - MTOT_NEGATIVO_TOTAL_SFNR
+        - atr_rcc_avg12
+        - ratio_dtot_rcc_avg09_12
+        - ratio_dtot_rcc_avg03_12
+        - ratio_num_empr_sum09_12
+        - ratio_num_empr_sum03_12
+        - ratio_d07qdoc_sum09_12
+      type: object
+      properties:
+        score_telco:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        score_final:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        ratio_ddtc_con_dtot_rcc_avg12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        dtot_neg_max12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        gasedu:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        gasbeb:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        hog:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        pred:
+          type:
+            - "null"
+            - string
+        dtot_neg_max03:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        qent_sfnr_sum12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        n_edad:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        qent_sfnr_max12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        meses_min_fec_sis:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        deuda_atraso_sfnr_max12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        d07qdoc_sum12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        grupos_robustos_pobreza:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        sis_des:
+          type:
+            - "null"
+            - string
+        ip3:
+          type:
+            - "null"
+            - string
+        ddtot_con_max12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        x_gradoinstruccion:
+          type:
+            - "null"
+            - string
+        asd_cnt_grdt_years:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        d12iniact_meses:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        segmento_riqueza:
+          type:
+            - "null"
+            - string
+        MTOT_NEGATIVO_TOTAL_SFNR:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        atr_rcc_avg12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        ratio_dtot_rcc_avg09_12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        ratio_dtot_rcc_avg03_12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        ratio_num_empr_sum09_12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        ratio_num_empr_sum03_12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+        ratio_d07qdoc_sum09_12:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+            - "null"
+            - number
+            - string
+          format: double
+    EquifaxApiResponse:
+      required:
+        - transactionId
+        - status
+        - interconnectResponse
+        - originalTransactionId
+      type: object
+      properties:
+        transactionId:
+          type: string
+        status:
+          type:
+            - "null"
+            - string
+        interconnectResponse:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/InterconnectResponseDto"
+        originalTransactionId:
+          type:
+            - "null"
+            - string
+    InterconnectResponseDto:
+      required:
+        - personalInformation
+        - atributos
+        - CodigoError
+        - MensajeError
+      type: object
+      properties:
+        personalInformation:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/PersonalInformationResponseDto"
+        atributos:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/AtributosDto"
+        CodigoError:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+            - "null"
+            - integer
+            - string
+          format: int32
+        MensajeError:
+          type:
+            - "null"
+            - string
+    LoginRequest:
+      required:
+        - email
+        - password
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    PersonalInformationResponseDto:
+      required:
+        - documento
+        - tipoDocumento
+        - nombres
+      type: object
+      properties:
+        documento:
+          type: string
+        tipoDocumento:
+          type: string
+        nombres:
+          type: string
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type:
+            - "null"
+            - string
+        title:
+          type:
+            - "null"
+            - string
+        status:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+            - "null"
+            - integer
+            - string
+          format: int32
+        detail:
+          type:
+            - "null"
+            - string
+        instance:
+          type:
+            - "null"
+            - string
+tags:
+  - name: AdapterEquifax
+  - name: Auth
