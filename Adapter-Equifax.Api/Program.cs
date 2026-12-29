@@ -174,33 +174,47 @@ try
                 successContent.Example = JsonNode.Parse(successExample);
             }
 
-            static void AddProblemExample(
-                Microsoft.OpenApi.Models.OpenApiResponse response,
-                int status,
-                string title,
-                string detail)
+            if (operation.Responses.TryGetValue("400", out var badRequest))
             {
-                var example = JsonNode.Parse($"""
+                var example = JsonNode.Parse("""
                 {
                   "type": "about:blank",
-                  "title": "{{title}}",
-                  "status": {{status}},
-                  "detail": "{{detail}}"
+                  "title": "Solicitud inválida",
+                  "status": 400,
+                  "detail": "Los parámetros de consulta no cumplen las validaciones requeridas."
                 }
                 """);
-
-                foreach (var mediaType in response.Content.Values)
+                foreach (var mediaType in badRequest.Content.Values)
                     mediaType.Example = example?.DeepClone();
             }
 
-            if (operation.Responses.TryGetValue("400", out var badRequest))
-                AddProblemExample(badRequest, 400, "Solicitud inválida", "Los parámetros de consulta no cumplen las validaciones requeridas.");
-
             if (operation.Responses.TryGetValue("401", out var unauthorized))
-                AddProblemExample(unauthorized, 401, "No autorizado", "La API Key está ausente o no es válida.");
+            {
+                var example = JsonNode.Parse("""
+                {
+                  "type": "about:blank",
+                  "title": "No autorizado",
+                  "status": 401,
+                  "detail": "La API Key está ausente o no es válida."
+                }
+                """);
+                foreach (var mediaType in unauthorized.Content.Values)
+                    mediaType.Example = example?.DeepClone();
+            }
 
             if (operation.Responses.TryGetValue("500", out var serverError))
-                AddProblemExample(serverError, 500, "Error interno", "Ocurrió un error al procesar la consulta de información crediticia.");
+            {
+                var example = JsonNode.Parse("""
+                {
+                  "type": "about:blank",
+                  "title": "Error interno",
+                  "status": 500,
+                  "detail": "Ocurrió un error al procesar la consulta de información crediticia."
+                }
+                """);
+                foreach (var mediaType in serverError.Content.Values)
+                    mediaType.Example = example?.DeepClone();
+            }
 
             return Task.CompletedTask;
         });
