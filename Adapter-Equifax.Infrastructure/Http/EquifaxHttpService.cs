@@ -16,7 +16,7 @@ public sealed class EquifaxHttpService : HttpServiceBase, IEquifaxHttpService
         _orchestrationEndpoint = orchestrationEndpoint;
     }
 
-    public async Task<EquifaxApiResponse?> ExecuteDecisionOrchestrationAsync(EquifaxApiRequest request, CancellationToken cancellationToken = default)
+    public async Task<EquifaxProviderResponseDto?> ExecuteDecisionOrchestrationAsync(EquifaxApiRequest request, CancellationToken cancellationToken = default)
     {
         var token = await _tokenService.GetAccessTokenAsync(cancellationToken);
 
@@ -29,6 +29,6 @@ public sealed class EquifaxHttpService : HttpServiceBase, IEquifaxHttpService
             .AddHeader("Accept", "*/*")
             .AddHeader("Content-Type", "application/json");
 
-        return await _client.PostAsync<EquifaxApiResponse>(restRequest, cancellationToken);
+        return await _client.PostAsync<EquifaxProviderResponseDto>(restRequest, cancellationToken);
     }
 }

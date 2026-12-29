@@ -4,5 +4,5 @@ namespace Adapter_Equifax.Application.Interfaces;
 
 public interface IEquifaxHttpService
 {
-    Task<EquifaxApiResponse?> ExecuteDecisionOrchestrationAsync(EquifaxApiRequest request, CancellationToken cancellationToken = default);
+    Task<EquifaxProviderResponseDto?> ExecuteDecisionOrchestrationAsync(EquifaxApiRequest request, CancellationToken cancellationToken = default);
 }

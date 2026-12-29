@@ -1,4 +1,6 @@
 using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.OpenApi;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -85,8 +87,17 @@ try
     // ── OpenAPI (nativo .NET 10) ──────────────────────────────────────────────
     builder.Services.AddOpenApi(options =>
     {
-        // Workaround: NullReferenceException en XmlCommentOperationTransformer
-        // cuando metadata es null para parámetros sin ModelMetadata (.NET 10 bug)
+        // Metadatos generales del contrato OpenAPI.
+        options.AddDocumentTransformer((document, context, ct) =>
+        {
+            document.Info.Version = "1.0.0";
+            document.Info.Description =
+                "API adaptadora que consulta información crediticia en Equifax y entrega el resultado normalizado al sistema consumidor.";
+            return Task.CompletedTask;
+        });
+
+        // Workaround .NET 10 y metadatos específicos del endpoint de consulta.
+        // No se modifica ninguna operación de autenticación/login.
         options.AddOperationTransformer((operation, context, ct) =>
         {
             if (operation.Parameters != null)
@@ -97,6 +108,129 @@ try
                         operation.Parameters.RemoveAt(i);
                 }
             }
+
+            var relativePath = context.Description.RelativePath?.TrimStart('/');
+            var isCreditQuery =
+                string.Equals(context.Description.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(relativePath, "api-adapter-equifax/api/v1/verificar-informacion-crediticia", StringComparison.OrdinalIgnoreCase);
+
+            if (!isCreditQuery)
+                return Task.CompletedTask;
+
+            operation.Description =
+                "Consulta en Equifax la información crediticia del titular a partir del número y tipo de documento. Devuelve los datos personales, atributos de evaluación y, cuando corresponda, los códigos de error informados por el proveedor.";
+
+            const string successExample = """
+            {
+              "transactionId": "00000000-0000-0000-0000-000000000000",
+              "status": "completed",
+              "interconnectResponse": {
+                "personalInformation": {
+                  "documento": "00000000",
+                  "tipoDocumento": "1",
+                  "nombres": "NOMBRE DE EJEMPLO"
+                },
+                "atributos": {
+                  "scoreTelco": 493,
+                  "scoreFinal": 338,
+                  "ratioDdtcConDtotRccAvg12": 0,
+                  "dtotNegMax12": 40160.1,
+                  "gasedu": null,
+                  "gasbeb": null,
+                  "hog": null,
+                  "pred": null,
+                  "dtotNegMax03": 17685.27,
+                  "qentSfnrSum12": 0,
+                  "nEdad": 38,
+                  "qentSfnrMax12": 0,
+                  "mesesMinFecSis": null,
+                  "deudaAtrasoSfnrMax12": null,
+                  "d07qdocSum12": null,
+                  "gruposRobustosPobreza": null,
+                  "sisDes": null,
+                  "ip3": null,
+                  "ddtotConMax12": null,
+                  "xGradoinstruccion": null,
+                  "asdCntGrdtYears": null,
+                  "d12iniactMeses": null,
+                  "segmentoRiqueza": null,
+                  "mTOTNEGATIVOTOTALSFNR": null,
+                  "atrRccAvg12": null,
+                  "ratioDtotRccAvg0912": null,
+                  "ratioDtotRccAvg0312": null,
+                  "ratioNumEmprSum0912": null,
+                  "ratioNumEmprSum0312": null,
+                  "ratioD07qdocSum0912": null
+                },
+                "codigoError": null,
+                "mensajeError": null
+              },
+              "originalTransactionId": null
+            }
+            """;
+
+            if (operation.Responses.TryGetValue("200", out var successResponse) &&
+                successResponse is OpenApiResponse concreteSuccessResponse &&
+                concreteSuccessResponse.Content.TryGetValue("application/json", out var successContent) &&
+                successContent is OpenApiMediaType concreteSuccessContent)
+            {
+                concreteSuccessContent.Example = JsonNode.Parse(successExample);
+            }
+
+            if (operation.Responses.TryGetValue("400", out var badRequest) &&
+                badRequest is OpenApiResponse concreteBadRequest)
+            {
+                var example = JsonNode.Parse("""
+                {
+                  "type": "about:blank",
+                  "title": "Solicitud inválida",
+                  "status": 400,
+                  "detail": "Los parámetros de consulta no cumplen las validaciones requeridas."
+                }
+                """);
+                foreach (var mediaType in concreteBadRequest.Content.Values)
+                {
+                    if (mediaType is OpenApiMediaType concreteMediaType)
+                        concreteMediaType.Example = example?.DeepClone();
+                }
+            }
+
+            if (operation.Responses.TryGetValue("401", out var unauthorized) &&
+                unauthorized is OpenApiResponse concreteUnauthorized)
+            {
+                var example = JsonNode.Parse("""
+                {
+                  "type": "about:blank",
+                  "title": "No autorizado",
+                  "status": 401,
+                  "detail": "La API Key está ausente o no es válida."
+                }
+                """);
+                foreach (var mediaType in concreteUnauthorized.Content.Values)
+                {
+                    if (mediaType is OpenApiMediaType concreteMediaType)
+                        concreteMediaType.Example = example?.DeepClone();
+                }
+            }
+
+            if (operation.Responses.TryGetValue("500", out var serverError) &&
+                serverError is OpenApiResponse concreteServerError)
+            {
+                var example = JsonNode.Parse("""
+                {
+                  "type": "about:blank",
+                  "title": "Error interno",
+                  "status": 500,
+                  "detail": "Ocurrió un error al procesar la consulta de información crediticia."
+                }
+                """);
+                foreach (var mediaType in concreteServerError.Content.Values)
+                {
+                    if (mediaType is OpenApiMediaType concreteMediaType)
+                        concreteMediaType.Example = example?.DeepClone();
+                }
+            }
+
             return Task.CompletedTask;
         });
     });
@@ -152,7 +286,16 @@ try
         options.GroupNameFormat           = "'v'VVV";
         options.SubstituteApiVersionInUrl = true;
     })
-    .AddOpenApi();
+    // Aplicar la versión semántica al documento generado por Asp.Versioning.
+    // Este registro es el que crea los documentos por grupo (v1, v2, ...).
+    .AddOpenApi(options =>
+    {
+        options.Document.AddDocumentTransformer((document, context, ct) =>
+        {
+            document.Info.Version = "1.0.0";
+            return Task.CompletedTask;
+        });
+    });
 
     // ── Auth JWT (OPCIONAL) ──────────────────────────────────────────────────
     // Si "JwtSettings:Secret" está vacío, la app arranca igual: /health y endpoints

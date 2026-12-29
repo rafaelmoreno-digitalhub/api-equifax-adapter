@@ -5,10 +5,8 @@ using MySqlConnector;
 namespace Adapter_Equifax.Infrastructure.Middleware;
 
 /// <summary>
-/// Middleware global que captura excepciones no manejadas y retorna una respuesta
-/// JSON estructurada con código de error, HTTP status y sistema origen.
-/// Clasifica errores de base de datos (MySQL) y timeouts. Los errores de SQL Server
-/// se detectan por nombre de tipo para no requerir el paquete Microsoft.Data.SqlClient.
+/// Middleware global de excepciones. Para el endpoint de consulta Equifax responde
+/// con Problem Details; los demás endpoints conservan su formato anterior.
 /// </summary>
 public sealed class GlobalExceptionMiddleware
 {
@@ -17,7 +15,7 @@ public sealed class GlobalExceptionMiddleware
 
     public GlobalExceptionMiddleware(RequestDelegate next, ILogger<GlobalExceptionMiddleware> logger)
     {
-        _next   = next;
+        _next = next;
         _logger = logger;
     }
 
@@ -33,6 +31,29 @@ public sealed class GlobalExceptionMiddleware
                 context.Request.Method, context.Request.Path);
 
             var (statusCode, code, message) = ClasificarExcepcion(ex);
+
+            if (EsEndpointConsultaEquifax(context))
+            {
+                var problemStatus = statusCode is StatusCodes.Status400BadRequest or StatusCodes.Status401Unauthorized
+                    ? statusCode
+                    : StatusCodes.Status500InternalServerError;
+
+                var (title, detail) = problemStatus switch
+                {
+                    StatusCodes.Status400BadRequest => ("Solicitud inválida", message),
+                    StatusCodes.Status401Unauthorized => ("No autorizado", "La solicitud no cuenta con autorización válida."),
+                    _ => ("Error interno del servidor", "Ocurrió un error interno al consultar la información crediticia.")
+                };
+
+                context.Response.Clear();
+                context.Response.StatusCode = problemStatus;
+                context.Response.ContentType = "application/problem+json";
+
+                await context.Response.WriteAsJsonAsync(
+                    new { title, status = problemStatus, detail },
+                    context.RequestAborted);
+                return;
+            }
 
             context.Response.ContentType = "application/json";
             context.Response.StatusCode = statusCode;
@@ -52,6 +73,14 @@ public sealed class GlobalExceptionMiddleware
         }
     }
 
+    private static bool EsEndpointConsultaEquifax(HttpContext context)
+        => context.Request.Path.Value?.EndsWith(
+            "/api/v1/verificar-informacion-crediticia",
+            StringComparison.OrdinalIgnoreCase) == true
+           || context.Request.Path.Value?.EndsWith(
+            "/api/v1.0/verificar-informacion-crediticia",
+            StringComparison.OrdinalIgnoreCase) == true;
+
     private static Exception Unwrap(Exception ex)
         => ex is AggregateException agg
             ? agg.InnerExceptions.FirstOrDefault() ?? ex
@@ -63,17 +92,15 @@ public sealed class GlobalExceptionMiddleware
 
         return inner switch
         {
-            // MySQL (MySqlConnector está incluido en la plantilla)
             MySqlException { Number: 0 } mySql
                 when mySql.Message.Contains("Timeout", StringComparison.OrdinalIgnoreCase) =>
-                (503, "BD_TIMEOUT", $"La base de datos MySQL no respondió en el tiempo esperado. Detalle: {mySql.Message}"),
+                (503, "BD_TIMEOUT", "La base de datos MySQL no respondió en el tiempo esperado."),
 
-            MySqlException mySql =>
-                (503, "BD_NO_DISPONIBLE", $"No se pudo conectar a la base de datos MySQL. Detalle: {mySql.Message}"),
+            MySqlException =>
+                (503, "BD_NO_DISPONIBLE", "No se pudo conectar a la base de datos MySQL."),
 
-            // SQL Server — detectado por nombre de tipo para no depender del paquete
             _ when EsSqlException(inner) =>
-                (503, "BD_NO_DISPONIBLE", $"No se pudo conectar a la base de datos SQL Server. Detalle: {inner.Message}"),
+                (503, "BD_NO_DISPONIBLE", "No se pudo conectar a la base de datos SQL Server."),
 
             TaskCanceledException or OperationCanceledException =>
                 (504, "TIMEOUT", "La operación fue cancelada por timeout."),
@@ -104,10 +131,6 @@ public sealed class GlobalExceptionMiddleware
         };
     }
 
-    /// <summary>
-    /// Detecta Microsoft.Data.SqlClient.SqlException por nombre de tipo (FQN), de modo que
-    /// el middleware funcione aunque el proyecto no referencie el paquete SQL Server.
-    /// </summary>
     private static bool EsSqlException(Exception ex)
         => ex.GetType().FullName == "Microsoft.Data.SqlClient.SqlException";
 }
