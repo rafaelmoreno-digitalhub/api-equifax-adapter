@@ -1,0 +1,21 @@
+services:
+  adapter_equifax:
+    image: mcr.microsoft.com/dotnet/aspnet:10.0
+    container_name: adapter_equifax_api
+    working_dir: /app
+    volumes:
+      - ./publish:/app
+    entrypoint: ["dotnet", "Adapter_Equifax.Api.dll"]
+    ports:
+      - "5000:5000"
+    environment:
+      TZ: America/Lima
+    env_file:
+      - .env
+    networks:
+      - winstack_observability_net
+
+networks:
+  winstack_observability_net:
+    # Red externa del stack de observabilidad donde corren jaeger y rabbitmq_broker.
+    external: true
