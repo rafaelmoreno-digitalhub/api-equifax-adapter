@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Nodes;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -85,8 +86,17 @@ try
     // ── OpenAPI (nativo .NET 10) ──────────────────────────────────────────────
     builder.Services.AddOpenApi(options =>
     {
-        // Workaround: NullReferenceException en XmlCommentOperationTransformer
-        // cuando metadata es null para parámetros sin ModelMetadata (.NET 10 bug)
+        // Metadatos generales del contrato OpenAPI.
+        options.AddDocumentTransformer((document, context, ct) =>
+        {
+            document.Info.Version = "1.0.0";
+            document.Info.Description =
+                "API adaptadora que consulta información crediticia en Equifax y entrega el resultado normalizado al sistema consumidor.";
+            return Task.CompletedTask;
+        });
+
+        // Workaround .NET 10 y metadatos específicos del endpoint de consulta.
+        // No se modifica ninguna operación de autenticación/login.
         options.AddOperationTransformer((operation, context, ct) =>
         {
             if (operation.Parameters != null)
@@ -97,6 +107,101 @@ try
                         operation.Parameters.RemoveAt(i);
                 }
             }
+
+            var relativePath = context.Description.RelativePath?.TrimStart('/');
+            var isCreditQuery =
+                string.Equals(context.Description.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(relativePath, "api-adapter-equifax/api/v1/verificar-informacion-crediticia", StringComparison.OrdinalIgnoreCase);
+
+            if (!isCreditQuery)
+                return Task.CompletedTask;
+
+            operation.Description =
+                "Consulta en Equifax la información crediticia del titular a partir del número y tipo de documento. Devuelve los datos personales, atributos de evaluación y, cuando corresponda, los códigos de error informados por el proveedor.";
+
+            const string successExample = """
+            {
+              "transactionId": "00000000-0000-0000-0000-000000000000",
+              "status": "completed",
+              "interconnectResponse": {
+                "personalInformation": {
+                  "documento": "00000000",
+                  "tipoDocumento": "1",
+                  "nombres": "NOMBRE DE EJEMPLO"
+                },
+                "atributos": {
+                  "scoreTelco": 493,
+                  "scoreFinal": 338,
+                  "ratioDdtcConDtotRccAvg12": 0,
+                  "dtotNegMax12": 40160.1,
+                  "gasedu": null,
+                  "gasbeb": null,
+                  "hog": null,
+                  "pred": null,
+                  "dtotNegMax03": 17685.27,
+                  "qentSfnrSum12": 0,
+                  "nEdad": 38,
+                  "qentSfnrMax12": 0,
+                  "mesesMinFecSis": null,
+                  "deudaAtrasoSfnrMax12": null,
+                  "d07qdocSum12": null,
+                  "gruposRobustosPobreza": null,
+                  "sisDes": null,
+                  "ip3": null,
+                  "ddtotConMax12": null,
+                  "xGradoinstruccion": null,
+                  "asdCntGrdtYears": null,
+                  "d12iniactMeses": null,
+                  "segmentoRiqueza": null,
+                  "mTOTNEGATIVOTOTALSFNR": null,
+                  "atrRccAvg12": null,
+                  "ratioDtotRccAvg0912": null,
+                  "ratioDtotRccAvg0312": null,
+                  "ratioNumEmprSum0912": null,
+                  "ratioNumEmprSum0312": null,
+                  "ratioD07qdocSum0912": null
+                },
+                "codigoError": null,
+                "mensajeError": null
+              },
+              "originalTransactionId": null
+            }
+            """;
+
+            if (operation.Responses.TryGetValue("200", out var successResponse) &&
+                successResponse.Content.TryGetValue("application/json", out var successContent))
+            {
+                successContent.Example = JsonNode.Parse(successExample);
+            }
+
+            static void AddProblemExample(
+                Microsoft.OpenApi.Models.OpenApiResponse response,
+                int status,
+                string title,
+                string detail)
+            {
+                var example = JsonNode.Parse($"""
+                {
+                  "type": "about:blank",
+                  "title": "{{title}}",
+                  "status": {{status}},
+                  "detail": "{{detail}}"
+                }
+                """);
+
+                foreach (var mediaType in response.Content.Values)
+                    mediaType.Example = example?.DeepClone();
+            }
+
+            if (operation.Responses.TryGetValue("400", out var badRequest))
+                AddProblemExample(badRequest, 400, "Solicitud inválida", "Los parámetros de consulta no cumplen las validaciones requeridas.");
+
+            if (operation.Responses.TryGetValue("401", out var unauthorized))
+                AddProblemExample(unauthorized, 401, "No autorizado", "La API Key está ausente o no es válida.");
+
+            if (operation.Responses.TryGetValue("500", out var serverError))
+                AddProblemExample(serverError, 500, "Error interno", "Ocurrió un error al procesar la consulta de información crediticia.");
+
             return Task.CompletedTask;
         });
     });
