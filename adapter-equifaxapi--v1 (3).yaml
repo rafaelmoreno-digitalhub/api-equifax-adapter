@@ -81,6 +81,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+              example:
+                type: "about:blank"
+                title: "Solicitud inválida"
+                status: 400
+                detail: "Los parámetros documento y tipodocumento son obligatorios o no tienen un formato válido."
+                instance: "/api-adapter-equifax/api/v1/verificar-informacion-crediticia"
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
@@ -90,6 +96,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+              example:
+                type: "about:blank"
+                title: "No autorizado"
+                status: 401
+                detail: "La API Key es ausente o inválida."
+                instance: "/api-adapter-equifax/api/v1/verificar-informacion-crediticia"
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
@@ -99,6 +111,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+              example:
+                type: "about:blank"
+                title: "Error interno del servidor"
+                status: 500
+                detail: "Ocurrió un error interno al procesar la consulta."
+                instance: "/api-adapter-equifax/api/v1/verificar-informacion-crediticia"
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
