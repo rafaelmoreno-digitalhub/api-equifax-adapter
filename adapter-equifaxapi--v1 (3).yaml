@@ -1,8 +1,8 @@
 openapi: 3.1.1
 info:
   title: Adapter-Equifax.Api | v1
-  description: "API de integración que consulta información crediticia de personas mediante el servicio Equifax y devuelve el resultado de la evaluación junto con los datos disponibles."
-  version: "1.0.0"
+  description: ""
+  version: "1.0"
 servers:
   - url: http://localhost:5000/
 paths:
@@ -11,7 +11,6 @@ paths:
       tags:
         - AdapterEquifax
       summary: Consulta información crediticia en Equifax.
-      description: Recibe el número y tipo de documento como parámetros de consulta, ejecuta la consulta de información crediticia en Equifax y devuelve los datos disponibles del titular y sus atributos crediticios.
       parameters:
         - name: documento
           in: query
@@ -30,48 +29,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EquifaxApiResponse"
-              example:
-                transactionId: "b21a58cf-e09d-43a2-a550-de0d5a692de0"
-                status: completed
-                interconnectResponse:
-                  personalInformation:
-                    documento: "45109962"
-                    tipoDocumento: "1"
-                    nombres: "MORENO POSTIGO RAFAEL AURELIO"
-                  atributos:
-                    scoreTelco: 493
-                    scoreFinal: 338
-                    ratioDdtcConDtotRccAvg12: 0
-                    dtotNegMax12: 40160.1
-                    gasedu: null
-                    gasbeb: null
-                    hog: null
-                    pred: null
-                    dtotNegMax03: 17685.27
-                    qentSfnrSum12: 0
-                    nEdad: 38
-                    qentSfnrMax12: 0
-                    mesesMinFecSis: null
-                    deudaAtrasoSfnrMax12: null
-                    d07qdocSum12: null
-                    gruposRobustosPobreza: null
-                    sisDes: null
-                    ip3: null
-                    ddtotConMax12: null
-                    xGradoinstruccion: null
-                    asdCntGrdtYears: null
-                    d12iniactMeses: null
-                    segmentoRiqueza: null
-                    mTOTNEGATIVOTOTALSFNR: null
-                    atrRccAvg12: null
-                    ratioDtotRccAvg0912: null
-                    ratioDtotRccAvg0312: null
-                    ratioNumEmprSum0912: null
-                    ratioNumEmprSum0312: null
-                    ratioD07qdocSum0912: null
-                  codigoError: null
-                  mensajeError: null
-                originalTransactionId: null
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/EquifaxApiResponse"
@@ -81,12 +38,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
-              example:
-                type: "about:blank"
-                title: "Solicitud inválida"
-                status: 400
-                detail: "Los parámetros documento y tipodocumento son obligatorios o no tienen un formato válido."
-                instance: "/api-adapter-equifax/api/v1/verificar-informacion-crediticia"
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
@@ -96,12 +47,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
-              example:
-                type: "about:blank"
-                title: "No autorizado"
-                status: 401
-                detail: "La API Key es ausente o inválida."
-                instance: "/api-adapter-equifax/api/v1/verificar-informacion-crediticia"
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
@@ -111,12 +56,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
-              example:
-                type: "about:blank"
-                title: "Error interno del servidor"
-                status: 500
-                detail: "Ocurrió un error interno al procesar la consulta."
-                instance: "/api-adapter-equifax/api/v1/verificar-informacion-crediticia"
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
@@ -144,60 +83,60 @@ components:
   schemas:
     AtributosDto:
       required:
-        - scoreTelco
-        - scoreFinal
-        - ratioDdtcConDtotRccAvg12
-        - dtotNegMax12
+        - score_telco
+        - score_final
+        - ratio_ddtc_con_dtot_rcc_avg12
+        - dtot_neg_max12
         - gasedu
         - gasbeb
         - hog
         - pred
-        - dtotNegMax03
-        - qentSfnrSum12
-        - nEdad
-        - qentSfnrMax12
-        - mesesMinFecSis
-        - deudaAtrasoSfnrMax12
-        - d07qdocSum12
-        - gruposRobustosPobreza
-        - sisDes
+        - dtot_neg_max03
+        - qent_sfnr_sum12
+        - n_edad
+        - qent_sfnr_max12
+        - meses_min_fec_sis
+        - deuda_atraso_sfnr_max12
+        - d07qdoc_sum12
+        - grupos_robustos_pobreza
+        - sis_des
         - ip3
-        - ddtotConMax12
-        - xGradoinstruccion
-        - asdCntGrdtYears
-        - d12iniactMeses
-        - segmentoRiqueza
-        - mTOTNEGATIVOTOTALSFNR
-        - atrRccAvg12
-        - ratioDtotRccAvg0912
-        - ratioDtotRccAvg0312
-        - ratioNumEmprSum0912
-        - ratioNumEmprSum0312
-        - ratioD07qdocSum0912
+        - ddtot_con_max12
+        - x_gradoinstruccion
+        - asd_cnt_grdt_years
+        - d12iniact_meses
+        - segmento_riqueza
+        - MTOT_NEGATIVO_TOTAL_SFNR
+        - atr_rcc_avg12
+        - ratio_dtot_rcc_avg09_12
+        - ratio_dtot_rcc_avg03_12
+        - ratio_num_empr_sum09_12
+        - ratio_num_empr_sum03_12
+        - ratio_d07qdoc_sum09_12
       type: object
       properties:
-        scoreTelco:
+        score_telco:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        scoreFinal:
+        score_final:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        ratioDdtcConDtotRccAvg12:
+        ratio_ddtc_con_dtot_rcc_avg12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        dtotNegMax12:
+        dtot_neg_max12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
@@ -229,63 +168,63 @@ components:
           type:
             - "null"
             - string
-        dtotNegMax03:
+        dtot_neg_max03:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        qentSfnrSum12:
+        qent_sfnr_sum12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        nEdad:
+        n_edad:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        qentSfnrMax12:
+        qent_sfnr_max12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        mesesMinFecSis:
+        meses_min_fec_sis:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        deudaAtrasoSfnrMax12:
+        deuda_atraso_sfnr_max12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        d07qdocSum12:
+        d07qdoc_sum12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        gruposRobustosPobreza:
+        grupos_robustos_pobreza:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        sisDes:
+        sis_des:
           type:
             - "null"
             - string
@@ -293,78 +232,78 @@ components:
           type:
             - "null"
             - string
-        ddtotConMax12:
+        ddtot_con_max12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        xGradoinstruccion:
+        x_gradoinstruccion:
           type:
             - "null"
             - string
-        asdCntGrdtYears:
+        asd_cnt_grdt_years:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        d12iniactMeses:
+        d12iniact_meses:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        segmentoRiqueza:
+        segmento_riqueza:
           type:
             - "null"
             - string
-        mTOTNEGATIVOTOTALSFNR:
+        MTOT_NEGATIVO_TOTAL_SFNR:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        atrRccAvg12:
+        atr_rcc_avg12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        ratioDtotRccAvg0912:
+        ratio_dtot_rcc_avg09_12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        ratioDtotRccAvg0312:
+        ratio_dtot_rcc_avg03_12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        ratioNumEmprSum0912:
+        ratio_num_empr_sum09_12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        ratioNumEmprSum0312:
+        ratio_num_empr_sum03_12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
             - number
             - string
           format: double
-        ratioD07qdocSum0912:
+        ratio_d07qdoc_sum09_12:
           pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
           type:
             - "null"
@@ -397,8 +336,8 @@ components:
       required:
         - personalInformation
         - atributos
-        - codigoError
-        - mensajeError
+        - CodigoError
+        - MensajeError
       type: object
       properties:
         personalInformation:
@@ -409,14 +348,14 @@ components:
           oneOf:
             - type: "null"
             - $ref: "#/components/schemas/AtributosDto"
-        codigoError:
+        CodigoError:
           pattern: ^-?(?:0|[1-9]\d*)$
           type:
             - "null"
             - integer
             - string
           format: int32
-        mensajeError:
+        MensajeError:
           type:
             - "null"
             - string
