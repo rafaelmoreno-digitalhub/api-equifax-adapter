@@ -47,10 +47,11 @@ public sealed class GlobalExceptionMiddleware
 
                 context.Response.Clear();
                 context.Response.StatusCode = problemStatus;
+                context.Response.ContentType = "application/problem+json";
+
                 await context.Response.WriteAsJsonAsync(
                     new { title, status = problemStatus, detail },
-                    contentType: "application/problem+json",
-                    cancellationToken: context.RequestAborted);
+                    context.RequestAborted);
                 return;
             }
 
