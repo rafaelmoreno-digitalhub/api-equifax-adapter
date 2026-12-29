@@ -20,7 +20,7 @@ public sealed class ApiKeyMiddleware
 
     public ApiKeyMiddleware(RequestDelegate next, IConfiguration configuration, ILogger<ApiKeyMiddleware> logger)
     {
-        _next   = next;
+        _next = next;
         _apiKey = configuration["Security:ApiKey"] ?? string.Empty;
         _logger = logger;
     }
@@ -46,13 +46,39 @@ public sealed class ApiKeyMiddleware
             || !StringValues.Equals(_apiKey, extractedApiKey))
         {
             _logger.LogWarning("Acceso denegado: ApiKey inválida o faltante. Path: {Path}", path);
-            context.Response.StatusCode = 401;
-            context.Response.ContentType = "application/json";
-            await context.Response.WriteAsync(
-                "{\"ok\":false,\"error\":{\"code\":\"UNAUTHORIZED\",\"http_status\":401,\"message\":\"X-Api-Key es obligatoria.\",\"sistema_origen\":\"API Gateway\"}}");
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+
+            if (EsEndpointConsultaEquifax(context))
+            {
+                await context.Response.WriteAsJsonAsync(
+                    new
+                    {
+                        title = "No autorizado",
+                        status = StatusCodes.Status401Unauthorized,
+                        detail = "La solicitud no cuenta con una X-Api-Key válida."
+                    },
+                    contentType: "application/problem+json",
+                    cancellationToken: context.RequestAborted);
+            }
+            else
+            {
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsync(
+                    "{\"ok\":false,\"error\":{\"code\":\"UNAUTHORIZED\",\"http_status\":401,\"message\":\"X-Api-Key es obligatoria.\",\"sistema_origen\":\"API Gateway\"}}",
+                    context.RequestAborted);
+            }
+
             return;
         }
 
         await _next(context);
     }
+
+    private static bool EsEndpointConsultaEquifax(HttpContext context)
+        => context.Request.Path.Value?.EndsWith(
+            "/api/v1/verificar-informacion-crediticia",
+            StringComparison.OrdinalIgnoreCase) == true
+           || context.Request.Path.Value?.EndsWith(
+            "/api/v1.0/verificar-informacion-crediticia",
+            StringComparison.OrdinalIgnoreCase) == true;
 }
