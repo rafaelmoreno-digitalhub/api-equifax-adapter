@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using Microsoft.OpenApi;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -169,12 +170,15 @@ try
             """;
 
             if (operation.Responses.TryGetValue("200", out var successResponse) &&
-                successResponse.Content.TryGetValue("application/json", out var successContent))
+                successResponse is OpenApiResponse concreteSuccessResponse &&
+                concreteSuccessResponse.Content.TryGetValue("application/json", out var successContent) &&
+                successContent is OpenApiMediaType concreteSuccessContent)
             {
-                successContent.Example = JsonNode.Parse(successExample);
+                concreteSuccessContent.Example = JsonNode.Parse(successExample);
             }
 
-            if (operation.Responses.TryGetValue("400", out var badRequest))
+            if (operation.Responses.TryGetValue("400", out var badRequest) &&
+                badRequest is OpenApiResponse concreteBadRequest)
             {
                 var example = JsonNode.Parse("""
                 {
@@ -184,11 +188,15 @@ try
                   "detail": "Los parámetros de consulta no cumplen las validaciones requeridas."
                 }
                 """);
-                foreach (var mediaType in badRequest.Content.Values)
-                    mediaType.Example = example?.DeepClone();
+                foreach (var mediaType in concreteBadRequest.Content.Values)
+                {
+                    if (mediaType is OpenApiMediaType concreteMediaType)
+                        concreteMediaType.Example = example?.DeepClone();
+                }
             }
 
-            if (operation.Responses.TryGetValue("401", out var unauthorized))
+            if (operation.Responses.TryGetValue("401", out var unauthorized) &&
+                unauthorized is OpenApiResponse concreteUnauthorized)
             {
                 var example = JsonNode.Parse("""
                 {
@@ -198,11 +206,15 @@ try
                   "detail": "La API Key está ausente o no es válida."
                 }
                 """);
-                foreach (var mediaType in unauthorized.Content.Values)
-                    mediaType.Example = example?.DeepClone();
+                foreach (var mediaType in concreteUnauthorized.Content.Values)
+                {
+                    if (mediaType is OpenApiMediaType concreteMediaType)
+                        concreteMediaType.Example = example?.DeepClone();
+                }
             }
 
-            if (operation.Responses.TryGetValue("500", out var serverError))
+            if (operation.Responses.TryGetValue("500", out var serverError) &&
+                serverError is OpenApiResponse concreteServerError)
             {
                 var example = JsonNode.Parse("""
                 {
@@ -212,8 +224,11 @@ try
                   "detail": "Ocurrió un error al procesar la consulta de información crediticia."
                 }
                 """);
-                foreach (var mediaType in serverError.Content.Values)
-                    mediaType.Example = example?.DeepClone();
+                foreach (var mediaType in concreteServerError.Content.Values)
+                {
+                    if (mediaType is OpenApiMediaType concreteMediaType)
+                        concreteMediaType.Example = example?.DeepClone();
+                }
             }
 
             return Task.CompletedTask;
